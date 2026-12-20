@@ -47,6 +47,24 @@ header {
   font-weight: 600;
 }
 
+.voice-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.voice-control input {
+  accent-color: var(--orange);
+}
+
+.voice-control input:disabled + span {
+  opacity: 0.6;
+}
+
 button {
   font-family: inherit;
   font-size: 15px;
@@ -142,9 +160,23 @@ main {
   color: #100d0a;
 }
 
+.database {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .reasoning {
   margin-top: 8px;
   color: #ccc;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.voice-status {
+  min-height: 1.4em;
+  margin: 0 0 12px;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.4;
 }

@@ -5,11 +5,16 @@
 const CHUNK_MS = 200; // how much audio we buffer client-side before sending
 
 const startButton = document.getElementById("start-button");
+const voiceToggle = document.getElementById("voice-toggle");
+const voiceStatusEl = document.getElementById("voice-status");
 const transcriptEl = document.getElementById("transcript");
 const resultsEl = document.getElementById("results");
 
 let audioContext = null;
 let ws = null; // the current session, or null when stopped
+let voiceQueue = [];
+let currentVoice = null;
+let voiceGeneration = 0;
 
 startButton.addEventListener("click", toggleRecording);
 
@@ -24,6 +29,7 @@ async function toggleRecording() {
 async function startRecording() {
   // Set up microphone capture and stream audio chunks to the server.
   startButton.disabled = true;
+  clearVoicePlayback();
 
   // The AudioContext (and its worklet module) only needs setting up once;
   // it's reused across every later start/stop cycle.
@@ -35,7 +41,9 @@ async function startRecording() {
     await audioContext.resume();
   }
 
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true },
+  });
   const source = audioContext.createMediaStreamSource(stream);
   const captureNode = new AudioWorkletNode(audioContext, "pcm-capture-processor");
   source.connect(captureNode);
@@ -52,20 +60,25 @@ async function startRecording() {
   ws = socket;
 
   socket.addEventListener("open", () => {
-    socket.send(JSON.stringify({ sample_rate: audioContext.sampleRate }));
+    socket.send(JSON.stringify({ sample_rate: audioContext.sampleRate, voice_enabled: voiceToggle.checked }));
+    voiceToggle.disabled = true;
     startButton.textContent = "Stop";
     startButton.disabled = false;
   });
 
   socket.addEventListener("message", (event) => {
-    renderMessage(JSON.parse(event.data));
+    if (ws === socket) renderMessage(JSON.parse(event.data));
   });
 
   socket.addEventListener("close", () => {
     stream.getTracks().forEach((t) => t.stop());
     captureNode.disconnect();
     source.disconnect();
-    if (ws === socket) ws = null;
+    if (ws === socket) {
+      ws = null;
+      clearVoicePlayback();
+      voiceToggle.disabled = false;
+    }
     startButton.textContent = "Start";
     startButton.disabled = false;
   });
@@ -77,6 +90,11 @@ async function startRecording() {
   // one array, converted to the PCM format the server expects, and sent -
   // then the buffer resets to start collecting the next chunk.
   captureNode.port.onmessage = (event) => {
+    if (currentVoice) {
+      buffered = [];
+      bufferedLength = 0;
+      return;
+    }
     buffered.push(event.data);
     bufferedLength += event.data.length;
     if (bufferedLength >= samplesPerChunk) {
@@ -101,22 +119,100 @@ function renderMessage(message) {
     transcriptEl.textContent = message.text;
     return;
   }
+  if (message.type === "voice") {
+    queueVoice(message);
+    return;
+  }
+  if (message.type === "voice_error") {
+    voiceStatusEl.textContent = "Voice response unavailable; showing the text result.";
+    return;
+  }
 
   const card = document.createElement("div");
   card.className = "card";
+  const databaseStatus = message.database_status === "data"
+    ? "Database contains data on this question"
+    : "No relevant data in the database";
   if (!message.matched) {
     card.innerHTML = `
       <div class="claim">${escapeHtml(message.text)}</div>
-      <div class="badge">No match</div>
+      <div class="badge">No data</div>
+      <div class="database">${databaseStatus}</div>
     `;
   } else {
     card.innerHTML = `
       <div class="claim">${escapeHtml(message.text)}</div>
       <div class="badge badge-${message.verdict}">${message.verdict.replace("_", " ")}</div>
+      <div class="database">${databaseStatus}</div>
       <div class="reasoning">${escapeHtml(message.reasoning)}</div>
     `;
   }
   resultsEl.prepend(card);
+}
+
+function queueVoice(message) {
+  if (!voiceToggle.checked) return;
+  voiceStatusEl.textContent = message.text;
+  voiceQueue.push({
+    text: message.text,
+    language: message.language,
+    audio: message.audio_data ? new Audio(`data:audio/mpeg;base64,${message.audio_data}`) : null,
+  });
+  playNextVoice();
+}
+
+function playNextVoice() {
+  if (currentVoice || voiceQueue.length === 0) return;
+  const item = voiceQueue.shift();
+  const generation = voiceGeneration;
+  let finished = false;
+  let fallbackStarted = false;
+  currentVoice = item;
+
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    if (generation !== voiceGeneration || currentVoice !== item) return;
+    currentVoice = null;
+    playNextVoice();
+  };
+
+  const fallback = () => {
+    if (finished || fallbackStarted || generation !== voiceGeneration) return;
+    fallbackStarted = true;
+    if (!item.text || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") {
+      finish();
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(item.text);
+    utterance.lang = item.language || "en";
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      finish();
+    }
+  };
+
+  if (!item.audio) {
+    fallback();
+    return;
+  }
+  item.audio.addEventListener("ended", () => {
+    if (!fallbackStarted) finish();
+  }, { once: true });
+  item.audio.addEventListener("error", fallback, { once: true });
+  item.audio.play().catch(fallback);
+}
+
+function clearVoicePlayback() {
+  voiceGeneration += 1;
+  voiceQueue = [];
+  if (currentVoice && currentVoice.audio) currentVoice.audio.pause();
+  currentVoice = null;
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  voiceStatusEl.textContent = "";
 }
 
 // Web Audio delivers audio in small fixed-size pieces as the microphone

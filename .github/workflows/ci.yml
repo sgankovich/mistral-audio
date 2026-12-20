@@ -43,6 +43,9 @@ jobs:
       - name: Validate Python syntax
         run: uv run --no-sync python -m py_compile server.py
 
+      - name: Run unit tests
+        run: uv run --no-sync python -m unittest discover -s tests -v
+
       - name: Validate JavaScript syntax
         run: |
           node --check web/app.js

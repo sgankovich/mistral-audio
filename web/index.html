@@ -12,6 +12,10 @@
       <img class="logo-mark" src="cat.svg" alt="" width="36" height="36" />
       <span class="wordmark-text">Fact Checker Demo</span>
     </div>
+    <label class="voice-control" for="voice-toggle">
+      <input id="voice-toggle" type="checkbox" checked />
+      <span>Voice responses</span>
+    </label>
     <button id="start-button">Start</button>
   </header>
 
@@ -23,6 +27,7 @@
 
     <section class="panel">
       <h2>Results</h2>
+      <p id="voice-status" class="voice-status" aria-live="polite"></p>
       <div id="results"></div>
     </section>
   </main>
