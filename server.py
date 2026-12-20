@@ -31,7 +31,7 @@ from mistralai.client.models import (
 load_dotenv()
 
 EMBEDDING_MODEL = "mistral-embed"
-CHAT_MODEL = "mistral-medium-3.5"
+CHAT_MODEL = "mistral-5-flash"
 TRANSCRIPTION_MODEL = "voxtral-mini-transcribe-realtime-3"
 
 # Below this cosine similarity, a claim is treated as unrelated to anything we know.
