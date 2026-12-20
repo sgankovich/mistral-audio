@@ -3,34 +3,112 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fact Checker Demo</title>
+  <title>FactCheck Live</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 </head>
 <body>
-  <header>
-    <div class="wordmark">
-      <img class="logo-mark" src="cat.svg" alt="" width="36" height="36" />
-      <span class="wordmark-text">Fact Checker Demo</span>
-    </div>
-    <label class="voice-control" for="voice-toggle">
-      <input id="voice-toggle" type="checkbox" checked />
-      <span>Voice responses</span>
-    </label>
-    <button id="start-button">Start</button>
-  </header>
 
-  <main>
-    <section class="panel">
-      <h2>Transcript</h2>
-      <p id="transcript">(nothing yet - click Start and speak into your microphone)</p>
-    </section>
+  <div class="app-shell">
 
-    <section class="panel">
-      <h2>Results</h2>
-      <p id="voice-status" class="voice-status" aria-live="polite"></p>
-      <div id="results"></div>
-    </section>
-  </main>
+    <header class="app-header">
+      <div class="wordmark">
+        <svg class="logo-mark" width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="14" stroke="var(--accent)" stroke-width="2"/>
+          <circle cx="16" cy="16" r="6" fill="var(--accent)"/>
+          <path d="M16 2v4M16 26v4M2 16h4M26 16h4" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="wordmark-text">FactCheck <span class="wordmark-accent">Live</span></span>
+      </div>
+      <div class="header-actions">
+        <label class="voice-toggle" for="voice-toggle">
+          <span class="voice-toggle-label">Voice responses</span>
+          <input id="voice-toggle" type="checkbox" checked class="voice-toggle-input" />
+          <span class="toggle-track">
+            <span class="toggle-thumb"></span>
+          </span>
+        </label>
+        <button id="start-button" class="btn-record">
+          <svg class="btn-icon btn-icon-record" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><circle cx="7" cy="7" r="6"/></svg>
+          <svg class="btn-icon btn-icon-stop" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="1"/></svg>
+          <span class="btn-label">Start Recording</span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="mobile-tabs" aria-label="Panel selection">
+      <button class="mobile-tab mobile-tab-active" data-panel="transcript">Transcript</button>
+      <button class="mobile-tab" data-panel="results">Results <span id="mobile-counter" class="counter-badge counter-badge-sm" hidden>0</span></button>
+    </nav>
+
+    <main class="app-main">
+
+      <section class="panel panel-transcript" data-panel="transcript">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <span id="live-dot" class="live-dot"></span>
+            Live Transcript
+          </h2>
+          <span id="recording-badge" class="recording-badge" hidden>REC</span>
+        </div>
+        <div class="panel-body transcript-body">
+          <div id="transcript-empty" class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.5" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3"/>
+              <path d="M5 10v1a7 7 0 0014 0v-1M12 18v4M8 22h8" stroke-linecap="round"/>
+            </svg>
+            <p>Click <strong>Start Recording</strong> and speak into your microphone.<br/>Claims will be fact-checked in real time.</p>
+          </div>
+          <p id="transcript" class="transcript-text" aria-live="polite" hidden></p>
+        </div>
+      </section>
+
+      <section class="panel panel-results" data-panel="results">
+        <div class="panel-header">
+          <h2 class="panel-title">Fact-Check Results</h2>
+          <span id="counter-badge" class="counter-badge" hidden>0</span>
+        </div>
+        <div class="panel-body results-body">
+          <div id="results-empty" class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.5" aria-hidden="true">
+              <path d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p>Results will appear here as claims are detected<br/>and verified against the knowledge base.</p>
+          </div>
+          <p id="voice-status" class="voice-status" aria-live="polite"></p>
+          <div id="results"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="status-bar">
+      <div class="status-left">
+        <span id="status-indicator" class="status-indicator status-ready"></span>
+        <span id="status-text">Ready</span>
+        <span id="status-time" class="status-time" hidden>00:00</span>
+      </div>
+      <div class="status-center">
+        <div id="audio-bars" class="audio-bars" hidden>
+          <span class="audio-bar"></span>
+          <span class="audio-bar"></span>
+          <span class="audio-bar"></span>
+          <span class="audio-bar"></span>
+          <span class="audio-bar"></span>
+          <span class="audio-bar"></span>
+          <span class="audio-bar"></span>
+          <span class="audio-bar"></span>
+        </div>
+      </div>
+      <div class="status-right">
+        <span id="status-claims" class="status-item">0 claims checked</span>
+      </div>
+    </footer>
+
+  </div>
 
   <script src="app.js"></script>
 </body>
