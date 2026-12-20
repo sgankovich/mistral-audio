@@ -22,8 +22,10 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from mistralai.client import Mistral
 from mistralai.client.models import (
+    AssistantMessageContent,
     AudioFormat,
     RealtimeTranscriptionError,
+    TextChunk,
     TranscriptionStreamDone,
     TranscriptionStreamTextDelta,
 )
@@ -75,6 +77,14 @@ def capitalize(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
+def parse_json_content(content: AssistantMessageContent) -> dict:
+    """Parse JSON from plain text or the text chunks of an assistant message."""
+    if isinstance(content, str):
+        return json.loads(content)
+    text = "".join(chunk.text for chunk in content if isinstance(chunk, TextChunk))
+    return json.loads(text)
+
+
 client = Mistral(api_key=os.environ["MISTRAL_API_KEY"])
 
 # Embedded once at startup - just a handful of facts, no need to cache this to disk.
@@ -99,7 +109,7 @@ async def detect_assertion(sentence: str) -> str | None:
             {"role": "user", "content": sentence},
         ],
     )
-    result = json.loads(response.choices[0].message.content)
+    result = parse_json_content(response.choices[0].message.content)
     return result["assertion_text"] if result["contains_assertion"] else None
 
 
@@ -136,7 +146,7 @@ async def judge_assertion(assertion: str, fact: str) -> dict:
         ],
     )
 
-    return json.loads(response.choices[0].message.content)
+    return parse_json_content(response.choices[0].message.content)
 
 
 async def check_claim(assertion: str) -> dict | None:
