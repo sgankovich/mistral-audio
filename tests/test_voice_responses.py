@@ -68,6 +68,27 @@ class VoiceResponseTests(TestCase):
         self.assertEqual(payload["database_status"], "no_data")
         self.assertEqual(payload["reasoning"], "")
 
+    def test_chunked_voice_response_uses_parse_json_content(self):
+        content = json.dumps(
+            {
+                "text": "Пользователь спросил про факт. Факт невозможно подтвердить.",
+                "language": "ru",
+            },
+            ensure_ascii=False,
+        )
+        midpoint = len(content) // 2
+        client.chat.complete_async.return_value = SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=[
+                server.TextChunk(text=content[:midpoint]),
+                server.TextChunk(text=content[midpoint:]),
+            ]))]
+        )
+
+        result = asyncio.run(server.compose_voice_response("Проверяемый факт", None))
+
+        self.assertEqual(result["text"], "Пользователь спросил про факт. Факт невозможно подтвердить.")
+        self.assertEqual(result["language"], "ru")
+
     def test_unknown_response_drops_irrelevant_reasoning(self):
         client.chat.complete_async.return_value = SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps({
