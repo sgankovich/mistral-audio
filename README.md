@@ -37,6 +37,16 @@ when your browser asks.
 
 ## How it works
 
+1. **Embed the source of truth.** On startup, the server generates an embedding for every entry in `FACTS` and stores the resulting vectors.
+2. **Capture and stream audio.** The web app uses an `AudioWorklet` to read microphone audio, converts it to 16-bit PCM, and streams it to the server in 200ms chunks over a WebSocket.
+3. **Transcribe in real time.** The server forwards the audio to Mistral's real-time transcription model and watches the growing transcript for complete sentences.
+4. **Detect and match claims.** Each complete sentence is checked for a factual assertion. If one is found, the claim is embedded and compared with the fact embeddings using cosine similarity.
+5. **Judge and render the verdict.** If the closest fact exceeds `MATCH_THRESHOLD`, an LLM judges the assertion against that fact. The server sends the verdict and reasoning to the browser, which renders them as a result card. Claims without a close-enough match are labeled "No match."
+
+This demo uses a minimalist RAG process to keep the focus on the audio techniques. `FACTS` is a small, predefined source of truth; larger document collections would also need ingestion, chunking, and retrieval.
+
+### Project structure
+
 - `web/audio-processor.js` runs on the browser's own audio thread,
   capturing raw microphone samples as they arrive.
 - `web/app.js` buffers those into 200ms chunks and streams them to the
