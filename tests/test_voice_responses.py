@@ -62,6 +62,7 @@ class VoiceResponseTests(TestCase):
         self.assertEqual(result["language"], "ru")
         self.assertEqual(result["database_status"], "no_data")
         request = client.chat.complete_async.await_args.kwargs
+        self.assertEqual(request["model"], "mistral-5-0-nano")
         payload = json.loads(request["messages"][1]["content"])
         self.assertEqual(payload["verdict"], "no_match")
         self.assertEqual(payload["database_status"], "no_data")

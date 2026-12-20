@@ -31,7 +31,7 @@ from mistralai.client.models import (
 load_dotenv()
 
 EMBEDDING_MODEL = "mistral-embed"
-CHAT_MODEL = "mistral-medium-3.5"
+CHAT_MODEL = "mistral-5-0-nano"
 TRANSCRIPTION_MODEL = "voxtral-mini-transcribe-realtime-3"
 SPEECH_MODEL = "voxtral-mini-tts-3-0"
 VOICE_IDS = {
