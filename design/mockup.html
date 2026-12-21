@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FactCheck Live — Design Mockup</title>
+  <link rel="stylesheet" href="mockup.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!--  STATE SHOWCASE NAV                           -->
+  <!-- ══════════════════════════════════════════════ -->
+  <nav class="state-nav">
+    <span class="state-nav-label">Mockup states:</span>
+    <a href="#state-idle" class="state-nav-link">Idle</a>
+    <a href="#state-recording" class="state-nav-link">Recording</a>
+    <a href="#state-results" class="state-nav-link">With Results</a>
+    <a href="#state-mobile" class="state-nav-link">Mobile</a>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!--  STATE 1: IDLE                                -->
+  <!-- ══════════════════════════════════════════════ -->
+  <section id="state-idle" class="state-section">
+    <h2 class="state-title">1 · Idle State</h2>
+    <div class="app-shell">
+
+      <header class="app-header">
+        <div class="wordmark">
+          <svg class="logo-mark" width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="14" stroke="var(--accent)" stroke-width="2"/>
+            <circle cx="16" cy="16" r="6" fill="var(--accent)"/>
+            <path d="M16 2v4M16 26v4M2 16h4M26 16h4" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="wordmark-text">FactCheck <span class="wordmark-accent">Live</span></span>
+        </div>
+        <div class="header-actions">
+          <label class="voice-toggle">
+            <span class="voice-toggle-label">Voice responses</span>
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+          </label>
+          <button class="btn-record">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><circle cx="7" cy="7" r="6"/></svg>
+            Start Recording
+          </button>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <section class="panel panel-transcript">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <span class="live-dot"></span>
+              Live Transcript
+            </h2>
+          </div>
+          <div class="panel-body">
+            <div class="empty-state">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.5">
+                <rect x="9" y="2" width="6" height="12" rx="3"/>
+                <path d="M5 10v1a7 7 0 0014 0v-1M12 18v4M8 22h8" stroke-linecap="round"/>
+              </svg>
+              <p>Click <strong>Start Recording</strong> and speak into your microphone.<br/>Claims will be fact-checked in real time.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel panel-results">
+          <div class="panel-header">
+            <h2 class="panel-title">Fact-Check Results</h2>
+            <span class="counter-badge">0</span>
+          </div>
+          <div class="panel-body">
+            <div class="empty-state">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.5">
+                <path d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <p>Results will appear here as claims are detected<br/>and verified against the knowledge base.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="status-bar">
+        <div class="status-left">
+          <span class="status-indicator status-ready"></span>
+          <span>Ready</span>
+        </div>
+        <div class="status-right">
+          <span class="status-item">0 claims checked</span>
+        </div>
+      </footer>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!--  STATE 2: RECORDING                           -->
+  <!-- ══════════════════════════════════════════════ -->
+  <section id="state-recording" class="state-section">
+    <h2 class="state-title">2 · Recording State</h2>
+    <div class="app-shell">
+
+      <header class="app-header">
+        <div class="wordmark">
+          <svg class="logo-mark" width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="14" stroke="var(--accent)" stroke-width="2"/>
+            <circle cx="16" cy="16" r="6" fill="var(--accent)"/>
+            <path d="M16 2v4M16 26v4M2 16h4M26 16h4" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="wordmark-text">FactCheck <span class="wordmark-accent">Live</span></span>
+        </div>
+        <div class="header-actions">
+          <label class="voice-toggle voice-toggle-disabled">
+            <span class="voice-toggle-label">Voice responses</span>
+            <span class="toggle-track toggle-track-on">
+              <span class="toggle-thumb toggle-thumb-on"></span>
+            </span>
+          </label>
+          <button class="btn-record btn-record-active">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><rect x="1" y="1" width="10" height="10" rx="1"/></svg>
+            Stop
+          </button>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <section class="panel panel-transcript">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <span class="live-dot live-dot-active"></span>
+              Live Transcript
+            </h2>
+            <span class="recording-badge">REC</span>
+          </div>
+          <div class="panel-body transcript-body">
+            <p class="transcript-text">
+              The Earth orbits the Sun once every 365 days, and the Moon is made of cheese.
+              <span class="transcript-interim">Water boils at 100 degrees Celsius at sea level, and the Great Wall of China is...</span>
+            </p>
+          </div>
+        </section>
+
+        <section class="panel panel-results">
+          <div class="panel-header">
+            <h2 class="panel-title">Fact-Check Results</h2>
+            <span class="counter-badge">2</span>
+          </div>
+          <div class="panel-body results-body">
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-false">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  False
+                </span>
+                <span class="result-timestamp">00:08</span>
+              </div>
+              <p class="result-claim">"The Moon is made of cheese."</p>
+              <div class="result-source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Matched: Space &amp; Astronomy
+              </div>
+              <div class="result-reasoning">
+                The Moon is a rocky body composed primarily of silicate minerals. It has no cheese, dairy, or organic compounds of that kind.
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-true">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  True
+                </span>
+                <span class="result-timestamp">00:03</span>
+              </div>
+              <p class="result-claim">"The Earth orbits the Sun once every 365 days."</p>
+              <div class="result-source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Matched: Space &amp; Astronomy
+              </div>
+              <div class="result-reasoning">
+                Earth completes one orbit around the Sun in approximately 365.25 days, which is why we have a leap year every four years.
+              </div>
+            </div>
+
+            <div class="result-card result-card-processing">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-processing">
+                  <span class="spinner"></span>
+                  Analyzing
+                </span>
+              </div>
+              <p class="result-claim">"Water boils at 100 degrees Celsius at sea level..."</p>
+            </div>
+
+          </div>
+        </section>
+      </main>
+
+      <footer class="status-bar">
+        <div class="status-left">
+          <span class="status-indicator status-recording"></span>
+          <span>Recording</span>
+          <span class="status-time">00:12</span>
+        </div>
+        <div class="status-center">
+          <div class="audio-bars">
+            <span class="audio-bar" style="height: 8px"></span>
+            <span class="audio-bar" style="height: 16px"></span>
+            <span class="audio-bar" style="height: 12px"></span>
+            <span class="audio-bar" style="height: 20px"></span>
+            <span class="audio-bar" style="height: 10px"></span>
+            <span class="audio-bar" style="height: 18px"></span>
+            <span class="audio-bar" style="height: 6px"></span>
+            <span class="audio-bar" style="height: 14px"></span>
+          </div>
+        </div>
+        <div class="status-right">
+          <span class="status-item">2 claims checked</span>
+        </div>
+      </footer>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!--  STATE 3: ALL VERDICT TYPES                   -->
+  <!-- ══════════════════════════════════════════════ -->
+  <section id="state-results" class="state-section">
+    <h2 class="state-title">3 · All Verdict Types</h2>
+    <div class="app-shell">
+
+      <header class="app-header">
+        <div class="wordmark">
+          <svg class="logo-mark" width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="14" stroke="var(--accent)" stroke-width="2"/>
+            <circle cx="16" cy="16" r="6" fill="var(--accent)"/>
+            <path d="M16 2v4M16 26v4M2 16h4M26 16h4" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="wordmark-text">FactCheck <span class="wordmark-accent">Live</span></span>
+        </div>
+        <div class="header-actions">
+          <label class="voice-toggle">
+            <span class="voice-toggle-label">Voice responses</span>
+            <span class="toggle-track toggle-track-on">
+              <span class="toggle-thumb toggle-thumb-on"></span>
+            </span>
+          </label>
+          <button class="btn-record">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><circle cx="7" cy="7" r="6"/></svg>
+            Start Recording
+          </button>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <section class="panel panel-transcript">
+          <div class="panel-header">
+            <h2 class="panel-title">Live Transcript</h2>
+          </div>
+          <div class="panel-body transcript-body">
+            <p class="transcript-text">
+              The Earth orbits the Sun once every 365 days. The Moon is made of cheese.
+              Water boils at 100 degrees Celsius at sea level. The Great Wall of China is
+              visible from space with the naked eye. Vaccines cause autism. The speed of
+              light is approximately 300,000 kilometers per second. Humans only use 10
+              percent of their brains. Napoleon was exceptionally short for his time.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel panel-results">
+          <div class="panel-header">
+            <h2 class="panel-title">Fact-Check Results</h2>
+            <span class="counter-badge">8</span>
+          </div>
+          <div class="panel-body results-body">
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-false">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l8 8M10 2l-8 8" stroke-linecap="round"/></svg>
+                  False
+                </span>
+                <span class="result-timestamp">00:42</span>
+              </div>
+              <p class="result-claim">"Napoleon was exceptionally short for his time."</p>
+              <div class="result-source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Matched: History
+              </div>
+              <div class="result-reasoning">
+                Napoleon was about 5'7" (170 cm), which was above average height for a Frenchman of his era. The myth likely comes from confusion between French and British units of measurement.
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-false">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l8 8M10 2l-8 8" stroke-linecap="round"/></svg>
+                  False
+                </span>
+                <span class="result-timestamp">00:38</span>
+              </div>
+              <p class="result-claim">"Humans only use 10 percent of their brains."</p>
+              <div class="result-source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Matched: Biology
+              </div>
+              <div class="result-reasoning">
+                Brain imaging shows that virtually all areas of the brain are active over the course of a day. Even during sleep, the brain remains highly active.
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-true">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  True
+                </span>
+                <span class="result-timestamp">00:31</span>
+              </div>
+              <p class="result-claim">"The speed of light is approximately 300,000 kilometers per second."</p>
+              <div class="result-source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Matched: Physics
+              </div>
+              <div class="result-reasoning">
+                Light travels at 299,792,458 meters per second in a vacuum, which rounds to approximately 300,000 km/s.
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-false">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l8 8M10 2l-8 8" stroke-linecap="round"/></svg>
+                  False
+                </span>
+                <span class="result-timestamp">00:26</span>
+              </div>
+              <p class="result-claim">"Vaccines cause autism."</p>
+              <div class="result-source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Matched: Medicine
+              </div>
+              <div class="result-reasoning">
+                Extensive studies involving millions of children have found no link between vaccines and autism. The original 1998 study claiming such a link was retracted and its author lost his medical license.
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-likely-false">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l8 8M10 2l-8 8" stroke-linecap="round"/></svg>
+                  Likely False
+                </span>
+                <span class="result-timestamp">00:19</span>
+              </div>
+              <p class="result-claim">"The Great Wall of China is visible from space with the naked eye."</p>
+              <div class="result-source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Matched: Geography
+              </div>
+              <div class="result-reasoning">
+                Astronauts confirm the Great Wall is very difficult to see from low Earth orbit without magnification, and impossible to see from the Moon.
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-true">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  True
+                </span>
+                <span class="result-timestamp">00:14</span>
+              </div>
+              <p class="result-claim">"Water boils at 100 degrees Celsius at sea level."</p>
+              <div class="result-source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Matched: Chemistry
+              </div>
+              <div class="result-reasoning">
+                At standard atmospheric pressure (1 atm, sea level), pure water boils at exactly 100°C (212°F).
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-false">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l8 8M10 2l-8 8" stroke-linecap="round"/></svg>
+                  False
+                </span>
+                <span class="result-timestamp">00:08</span>
+              </div>
+              <p class="result-claim">"The Moon is made of cheese."</p>
+              <div class="result-source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Matched: Space &amp; Astronomy
+              </div>
+              <div class="result-reasoning">
+                The Moon is a rocky body composed primarily of silicate minerals. It has no cheese, dairy, or organic compounds of that kind.
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-true">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  True
+                </span>
+                <span class="result-timestamp">00:03</span>
+              </div>
+              <p class="result-claim">"The Earth orbits the Sun once every 365 days."</p>
+              <div class="result-source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Matched: Space &amp; Astronomy
+              </div>
+              <div class="result-reasoning">
+                Earth completes one orbit around the Sun in approximately 365.25 days, which is why we have a leap year every four years.
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-card-header">
+                <span class="verdict-badge verdict-unknown">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="5"/><path d="M6 3v3l2 2" stroke-linecap="round"/></svg>
+                  Unknown
+                </span>
+                <span class="result-timestamp">00:01</span>
+              </div>
+              <p class="result-claim">"The meaning of life is 42."</p>
+              <div class="result-source source-no-match">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/></svg>
+                No match in database
+              </div>
+            </div>
+
+          </div>
+        </section>
+      </main>
+
+      <footer class="status-bar">
+        <div class="status-left">
+          <span class="status-indicator status-ready"></span>
+          <span>Session complete</span>
+        </div>
+        <div class="status-right">
+          <span class="status-item">8 claims checked in 00:42</span>
+        </div>
+      </footer>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!--  STATE 4: MOBILE                              -->
+  <!-- ══════════════════════════════════════════════ -->
+  <section id="state-mobile" class="state-section">
+    <h2 class="state-title">4 · Mobile View (< 768px)</h2>
+    <div class="mobile-frame">
+      <div class="app-shell app-shell-mobile">
+
+        <header class="app-header app-header-mobile">
+          <div class="wordmark">
+            <svg class="logo-mark" width="28" height="28" viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="14" stroke="var(--accent)" stroke-width="2"/>
+              <circle cx="16" cy="16" r="6" fill="var(--accent)"/>
+            </svg>
+            <span class="wordmark-text">FactCheck <span class="wordmark-accent">Live</span></span>
+          </div>
+          <button class="btn-record btn-record-mobile">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><circle cx="7" cy="7" r="6"/></svg>
+          </button>
+        </header>
+
+        <nav class="mobile-tabs">
+          <button class="mobile-tab mobile-tab-active">Transcript</button>
+          <button class="mobile-tab">Results <span class="counter-badge counter-badge-sm">3</span></button>
+        </nav>
+
+        <main class="app-main app-main-mobile">
+          <section class="panel panel-transcript">
+            <div class="panel-body transcript-body">
+              <p class="transcript-text">
+                The Earth orbits the Sun once every 365 days, and the Moon is made of cheese.
+                <span class="transcript-interim">Water boils at 100 degrees Celsius at sea...</span>
+              </p>
+            </div>
+          </section>
+        </main>
+
+        <footer class="status-bar status-bar-mobile">
+          <div class="status-left">
+            <span class="status-indicator status-recording"></span>
+            <span class="status-time">00:12</span>
+          </div>
+          <div class="status-right">
+            <span class="status-item">2 claims</span>
+          </div>
+        </footer>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!--  DESIGN TOKENS                                -->
+  <!-- ══════════════════════════════════════════════ -->
+  <section class="state-section">
+    <h2 class="state-title">Design Tokens</h2>
+    <div class="tokens-grid">
+      <div class="token-group">
+        <h3>Colors</h3>
+        <div class="token-swatches">
+          <div class="token-swatch"><div class="swatch" style="background:#0A0A0F"></div><span>--bg-base</span><code>#0A0A0F</code></div>
+          <div class="token-swatch"><div class="swatch" style="background:#12121A"></div><span>--bg-surface</span><code>#12121A</code></div>
+          <div class="token-swatch"><div class="swatch" style="background:#1A1A25"></div><span>--bg-elevated</span><code>#1A1A25</code></div>
+          <div class="token-swatch"><div class="swatch" style="background:#FA500F"></div><span>--accent</span><code>#FA500F</code></div>
+          <div class="token-swatch"><div class="swatch" style="background:#3DDC84"></div><span>--success</span><code>#3DDC84</code></div>
+          <div class="token-swatch"><div class="swatch" style="background:#FF4D4D"></div><span>--danger</span><code>#FF4D4D</code></div>
+          <div class="token-swatch"><div class="swatch" style="background:#F2C94C"></div><span>--warning</span><code>#F2C94C</code></div>
+          <div class="token-swatch"><div class="swatch" style="background:#5B8DEF"></div><span>--info</span><code>#5B8DEF</code></div>
+        </div>
+      </div>
+      <div class="token-group">
+        <h3>Typography</h3>
+        <div class="token-type">
+          <p style="font-size:24px;font-weight:700;">Heading / 24px Bold</p>
+          <p style="font-size:18px;font-weight:600;">Subheading / 18px Semibold</p>
+          <p style="font-size:16px;font-weight:400;">Body / 16px Regular — The quick brown fox jumps over the lazy dog.</p>
+          <p style="font-size:13px;font-weight:500;color:var(--text-secondary);">Caption / 13px Medium</p>
+          <p style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-secondary);">Label / 11px Uppercase</p>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:14px;">Mono / JetBrains Mono 14px — 00:42</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

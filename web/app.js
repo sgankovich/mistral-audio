@@ -5,18 +5,76 @@
 const CHUNK_MS = 200; // how much audio we buffer client-side before sending
 
 const startButton = document.getElementById("start-button");
+const startButtonLabel = startButton.querySelector(".btn-label");
 const voiceToggle = document.getElementById("voice-toggle");
 const voiceStatusEl = document.getElementById("voice-status");
 const transcriptEl = document.getElementById("transcript");
+const transcriptEmptyEl = document.getElementById("transcript-empty");
 const resultsEl = document.getElementById("results");
+const resultsEmptyEl = document.getElementById("results-empty");
+const liveDot = document.getElementById("live-dot");
+const recordingBadge = document.getElementById("recording-badge");
+const counterBadge = document.getElementById("counter-badge");
+const mobileCounter = document.getElementById("mobile-counter");
+const statusIndicator = document.getElementById("status-indicator");
+const statusText = document.getElementById("status-text");
+const statusTime = document.getElementById("status-time");
+const statusClaims = document.getElementById("status-claims");
+const audioBars = document.getElementById("audio-bars");
+const mobileTabs = document.querySelectorAll(".mobile-tab");
 
 let audioContext = null;
+let analyser = null;
 let ws = null; // the current session, or null when stopped
 let voiceQueue = [];
 let currentVoice = null;
 let voiceGeneration = 0;
+let claimCount = 0;
+let recordingStartTime = null;
+let timerInterval = null;
+let visualizerFrame = null;
+let finalizedLength = 0; // how much of the transcript is finalized text
+
+const VERDICT_ICONS = {
+  true: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  likely_true: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  false: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l8 8M10 2l-8 8" stroke-linecap="round"/></svg>',
+  likely_false: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l8 8M10 2l-8 8" stroke-linecap="round"/></svg>',
+  unknown: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="5"/><path d="M6 3v3l2 2" stroke-linecap="round"/></svg>',
+  "no-data": '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/></svg>',
+};
+
+const VERDICT_LABELS = {
+  true: "True",
+  likely_true: "Likely True",
+  false: "False",
+  likely_false: "Likely False",
+  unknown: "Unknown",
+  "no-data": "No Data",
+};
+
+const SOURCE_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const NO_MATCH_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/></svg>';
 
 startButton.addEventListener("click", toggleRecording);
+
+// Mobile tab switching
+mobileTabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    mobileTabs.forEach((t) => t.classList.remove("mobile-tab-active"));
+    tab.classList.add("mobile-tab-active");
+    const target = tab.dataset.panel;
+    document.querySelectorAll(".panel").forEach((panel) => {
+      if (panel.dataset.panel === target) {
+        panel.classList.add("panel-visible");
+        panel.classList.remove("panel-hidden");
+      } else {
+        panel.classList.add("panel-hidden");
+        panel.classList.remove("panel-visible");
+      }
+    });
+  });
+});
 
 async function toggleRecording() {
   if (ws) {
@@ -27,12 +85,10 @@ async function toggleRecording() {
 }
 
 async function startRecording() {
-  // Set up microphone capture and stream audio chunks to the server.
   startButton.disabled = true;
   clearVoicePlayback();
+  resetSession();
 
-  // The AudioContext (and its worklet module) only needs setting up once;
-  // it's reused across every later start/stop cycle.
   if (!audioContext) {
     audioContext = new AudioContext();
     await audioContext.audioWorklet.addModule("audio-processor.js");
@@ -48,9 +104,12 @@ async function startRecording() {
   const captureNode = new AudioWorkletNode(audioContext, "pcm-capture-processor");
   source.connect(captureNode);
 
-  // Buffer incoming audio quanta until we have CHUNK_MS worth, then send as
-  // one binary frame - sending every ~128-sample quantum individually would
-  // be hundreds of tiny websocket messages per second.
+  // Set up an analyser for the audio level visualizer.
+  analyser = audioContext.createAnalyser();
+  analyser.fftSize = 256;
+  source.connect(analyser);
+  startVisualizer();
+
   const samplesPerChunk = Math.floor((audioContext.sampleRate * CHUNK_MS) / 1000);
   let buffered = [];
   let bufferedLength = 0;
@@ -62,8 +121,11 @@ async function startRecording() {
   socket.addEventListener("open", () => {
     socket.send(JSON.stringify({ sample_rate: audioContext.sampleRate, voice_enabled: voiceToggle.checked }));
     voiceToggle.disabled = true;
-    startButton.textContent = "Stop";
+    startButton.classList.add("btn-record-recording");
+    startButtonLabel.textContent = "Stop";
     startButton.disabled = false;
+    setRecordingUI(true);
+    startTimer();
   });
 
   socket.addEventListener("message", (event) => {
@@ -74,21 +136,19 @@ async function startRecording() {
     stream.getTracks().forEach((t) => t.stop());
     captureNode.disconnect();
     source.disconnect();
+    stopVisualizer();
     if (ws === socket) {
       ws = null;
       clearVoicePlayback();
       voiceToggle.disabled = false;
     }
-    startButton.textContent = "Start";
+    startButton.classList.remove("btn-record-recording");
+    startButtonLabel.textContent = "Start Recording";
     startButton.disabled = false;
+    setRecordingUI(false);
+    stopTimer();
   });
 
-  // audio-processor.js posts a message here every audio "quantum" (a fixed
-  // batch of ~128 samples, delivered many times per second) with the
-  // microphone's raw audio for that instant. Each piece gets appended
-  // to buffered below. Once there's CHUNK_MS worth, they're stitched into
-  // one array, converted to the PCM format the server expects, and sent -
-  // then the buffer resets to start collecting the next chunk.
   captureNode.port.onmessage = (event) => {
     if (currentVoice) {
       buffered = [];
@@ -110,13 +170,100 @@ async function startRecording() {
 
 function stopRecording() {
   if (!ws) return;
-  ws.close(); // triggers the "close" listener above, which does the actual cleanup
+  ws.close();
+}
+
+function resetSession() {
+  claimCount = 0;
+  finalizedLength = 0;
+  updateClaimCount();
+  transcriptEl.textContent = "";
+  transcriptEl.hidden = true;
+  transcriptEmptyEl.hidden = false;
+  resultsEl.innerHTML = "";
+  resultsEmptyEl.hidden = false;
+  voiceStatusEl.textContent = "";
+}
+
+function setRecordingUI(recording) {
+  liveDot.classList.toggle("live-dot-active", recording);
+  recordingBadge.hidden = !recording;
+  statusIndicator.classList.toggle("status-ready", !recording);
+  statusIndicator.classList.toggle("status-recording", recording);
+  statusText.textContent = recording ? "Recording" : (claimCount > 0 ? "Session complete" : "Ready");
+  statusTime.hidden = !recording;
+  audioBars.hidden = !recording;
+}
+
+function startTimer() {
+  recordingStartTime = Date.now();
+  statusTime.hidden = false;
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+    statusTime.textContent = formatTime(elapsed);
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  if (recordingStartTime) {
+    const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+    statusTime.textContent = formatTime(elapsed);
+    statusText.textContent = claimCount > 0
+      ? `${claimCount} claim${claimCount === 1 ? "" : "s"} checked in ${formatTime(elapsed)}`
+      : "Session complete";
+  }
+}
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60).toString().padStart(2, "0");
+  const s = (seconds % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function startVisualizer() {
+  const bars = audioBars.querySelectorAll(".audio-bar");
+  const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+  function update() {
+    analyser.getByteFrequencyData(dataArray);
+    const step = Math.floor(dataArray.length / bars.length);
+    bars.forEach((bar, i) => {
+      let sum = 0;
+      for (let j = 0; j < step; j++) {
+        sum += dataArray[i * step + j];
+      }
+      const avg = sum / step / 255;
+      const height = Math.max(4, avg * 24);
+      bar.style.height = `${height}px`;
+    });
+    visualizerFrame = requestAnimationFrame(update);
+  }
+  update();
+}
+
+function stopVisualizer() {
+  if (visualizerFrame) {
+    cancelAnimationFrame(visualizerFrame);
+    visualizerFrame = null;
+  }
+  analyser = null;
+}
+
+function updateClaimCount() {
+  counterBadge.textContent = claimCount;
+  counterBadge.hidden = claimCount === 0;
+  mobileCounter.textContent = claimCount;
+  mobileCounter.hidden = claimCount === 0;
+  statusClaims.textContent = `${claimCount} claim${claimCount === 1 ? "" : "s"} checked`;
 }
 
 function renderMessage(message) {
-  // Update the transcript or add a fact-check result card to the page.
   if (message.type === "transcript") {
-    transcriptEl.textContent = message.text;
+    renderTranscript(message.text);
     return;
   }
   if (message.type === "voice") {
@@ -128,25 +275,67 @@ function renderMessage(message) {
     return;
   }
 
-  const card = document.createElement("div");
-  card.className = "card";
-  const databaseStatus = message.database_status === "data"
-    ? "Database contains data on this question"
-    : "No relevant data in the database";
-  if (!message.matched) {
-    card.innerHTML = `
-      <div class="claim">${escapeHtml(message.text)}</div>
-      <div class="badge">No data</div>
-      <div class="database">${databaseStatus}</div>
-    `;
+  // Verdict message
+  claimCount++;
+  updateClaimCount();
+  resultsEmptyEl.hidden = true;
+  renderResultCard(message);
+}
+
+function renderTranscript(text) {
+  transcriptEmptyEl.hidden = true;
+  transcriptEl.hidden = false;
+
+  // Split into finalized sentences and the interim (still-being-spoken) part.
+  // A sentence is finalized when it ends with sentence punctuation.
+  const match = text.match(/^(.*[.!?])\s*([^.!?]*)$/s);
+  if (match) {
+    const finalized = match[1];
+    const interim = match[2];
+    finalizedLength = finalized.length;
+    transcriptEl.innerHTML =
+      `${escapeHtml(finalized)} <span class="transcript-interim">${escapeHtml(interim)}</span>`;
   } else {
-    card.innerHTML = `
-      <div class="claim">${escapeHtml(message.text)}</div>
-      <div class="badge badge-${message.verdict}">${message.verdict.replace("_", " ")}</div>
-      <div class="database">${databaseStatus}</div>
-      <div class="reasoning">${escapeHtml(message.reasoning)}</div>
-    `;
+    transcriptEl.innerHTML = `<span class="transcript-interim">${escapeHtml(text)}</span>`;
   }
+
+  // Auto-scroll to bottom
+  const body = transcriptEl.closest(".panel-body");
+  body.scrollTop = body.scrollHeight;
+}
+
+function renderResultCard(message) {
+  const card = document.createElement("div");
+  card.className = "result-card";
+
+  const elapsed = recordingStartTime
+    ? formatTime(Math.floor((Date.now() - recordingStartTime) / 1000))
+    : "00:00";
+
+  const hasData = message.database_status === "data";
+  const verdict = message.matched ? message.verdict : "no-data";
+  const badgeClass = message.matched ? `verdict-${message.verdict}` : "verdict-no-data";
+  const badgeLabel = message.matched ? VERDICT_LABELS[message.verdict] || message.verdict : "No Data";
+  const badgeIcon = VERDICT_ICONS[verdict] || "";
+
+  const sourceHtml = hasData
+    ? `<div class="result-source">${SOURCE_ICON} Matched in knowledge base</div>`
+    : `<div class="result-source result-source-no-match">${NO_MATCH_ICON} No match in database</div>`;
+
+  const reasoningHtml = message.matched && message.reasoning
+    ? `<div class="result-reasoning">${escapeHtml(message.reasoning)}</div>`
+    : "";
+
+  card.innerHTML = `
+    <div class="result-card-header">
+      <span class="verdict-badge ${badgeClass}">${badgeIcon}${badgeLabel}</span>
+      <span class="result-timestamp">${elapsed}</span>
+    </div>
+    <p class="result-claim">"${escapeHtml(message.text)}"</p>
+    ${sourceHtml}
+    ${reasoningHtml}
+  `;
+
   resultsEl.prepend(card);
 }
 
@@ -220,7 +409,6 @@ function clearVoicePlayback() {
 // those pieces back together into a single contiguous array right before
 // we send it over the network.
 function mergeFloat32(chunks, totalLength) {
-  // Combine buffered Float32 audio chunks into one contiguous array.
   const merged = new Float32Array(totalLength);
   let offset = 0;
   for (const chunk of chunks) {
@@ -232,10 +420,8 @@ function mergeFloat32(chunks, totalLength) {
 
 // Web Audio represents each audio sample internally as a 32-bit float
 // between -1 and 1, but Mistral's transcription API expects raw 16-bit
-// integer PCM samples (the standard format most audio APIs use) - this
-// rescales and converts each sample into that format.
+// integer PCM samples. This rescales and converts each sample.
 function floatTo16BitPCM(float32) {
-  // Convert normalized Float32 samples into 16-bit PCM samples for transport.
   const int16 = new Int16Array(float32.length);
   for (let i = 0; i < float32.length; i++) {
     const s = Math.max(-1, Math.min(1, float32[i]));
