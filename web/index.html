@@ -58,11 +58,11 @@
         <div class="panel-header">
           <h2 class="panel-title">
             <span id="live-dot" class="live-dot"></span>
-            Live Transcript
+            Voice Visualizer
           </h2>
           <span id="recording-badge" class="recording-badge" hidden>REC</span>
         </div>
-        <div class="panel-body transcript-body">
+        <div class="panel-body transcript-body voice-visualizer-body">
           <div id="transcript-empty" class="empty-state">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.5" aria-hidden="true">
               <rect x="9" y="2" width="6" height="12" rx="3"/>
@@ -70,7 +70,18 @@
             </svg>
             <p>Click <strong>Start Recording</strong> and speak into your microphone.<br/>Claims will be fact-checked in real time.</p>
           </div>
-          <p id="transcript" class="transcript-text" aria-live="polite" hidden></p>
+          <div id="voice-orb-container" class="voice-orb-container" hidden>
+            <div id="voice-orb" class="voice-orb voice-orb-idle">
+              <div class="voice-orb-core"></div>
+              <div class="voice-orb-ring voice-orb-ring-1"></div>
+              <div class="voice-orb-ring voice-orb-ring-2"></div>
+              <div class="voice-orb-ring voice-orb-ring-3"></div>
+            </div>
+            <div class="voice-orb-label">
+              <span id="voice-orb-speaker" class="voice-orb-speaker"></span>
+            </div>
+          </div>
+          <div id="underwater-text-container" class="underwater-text-container" aria-live="polite"></div>
         </div>
       </section>
 

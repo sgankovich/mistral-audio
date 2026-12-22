@@ -1,6 +1,7 @@
 // Captures the microphone via an AudioWorklet, streams it to the server over
-// a WebSocket, and renders the live transcript and fact-check results as they
-// come back.
+// Captures the microphone via an AudioWorklet, streams it to the server over
+// a WebSocket, and renders the voice orb visualizer and fact-check results as
+// they come back.
 
 const CHUNK_MS = 200; // how much audio we buffer client-side before sending
 
@@ -8,8 +9,12 @@ const startButton = document.getElementById("start-button");
 const startButtonLabel = startButton.querySelector(".btn-label");
 const voiceToggle = document.getElementById("voice-toggle");
 const voiceStatusEl = document.getElementById("voice-status");
-const transcriptEl = document.getElementById("transcript");
 const transcriptEmptyEl = document.getElementById("transcript-empty");
+const voiceOrbContainer = document.getElementById("voice-orb-container");
+const voiceOrb = document.getElementById("voice-orb");
+const voiceOrbCore = voiceOrb.querySelector(".voice-orb-core");
+const voiceOrbSpeaker = document.getElementById("voice-orb-speaker");
+const underwaterContainer = document.getElementById("underwater-text-container");
 const resultsEl = document.getElementById("results");
 const resultsEmptyEl = document.getElementById("results-empty");
 const liveDot = document.getElementById("live-dot");
@@ -43,11 +48,12 @@ let claimCount = 0;
 let recordingStartTime = null;
 let timerInterval = null;
 let visualizerFrame = null;
-let finalizedLength = 0; // how much of the transcript is finalized text
 let factsLoaded = false;
 let factsSaving = false;
 let settingsGeneration = 0;
 let settingsReturnFocus = null;
+let currentSpeaker = null; // "user" | "agent" | null
+let underwaterTimeouts = new Map(); // element -> timeout id for exit animation
 
 const VERDICT_ICONS = {
   true: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -173,6 +179,12 @@ async function startRecording() {
     startButton.disabled = false;
     setRecordingUI(false);
     stopTimer();
+    setOrbSpeaker(null);
+    voiceOrbContainer.hidden = true;
+    transcriptEmptyEl.hidden = false;
+    clearUnderwaterText();
+    lastTranscriptText = "";
+    transcriptInterimEl = null;
   });
 
   captureNode.port.onmessage = (event) => {
@@ -201,11 +213,13 @@ function stopRecording() {
 
 function resetSession() {
   claimCount = 0;
-  finalizedLength = 0;
   updateClaimCount();
-  transcriptEl.textContent = "";
-  transcriptEl.hidden = true;
   transcriptEmptyEl.hidden = false;
+  voiceOrbContainer.hidden = true;
+  underwaterContainer.replaceChildren();
+  underwaterTimeouts.forEach((id) => clearTimeout(id));
+  underwaterTimeouts.clear();
+  setOrbSpeaker(null);
   resultsEl.innerHTML = "";
   resultsEmptyEl.hidden = false;
   voiceStatusEl.textContent = "";
@@ -219,6 +233,11 @@ function setRecordingUI(recording) {
   statusText.textContent = recording ? "Recording" : (claimCount > 0 ? "Session complete" : "Ready");
   statusTime.hidden = !recording;
   audioBars.hidden = !recording;
+  if (recording) {
+    transcriptEmptyEl.hidden = true;
+    voiceOrbContainer.hidden = false;
+    setOrbSpeaker(null);
+  }
 }
 
 function startTimer() {
@@ -253,6 +272,7 @@ function formatTime(seconds) {
 function startVisualizer() {
   const bars = audioBars.querySelectorAll(".audio-bar");
   const dataArray = new Uint8Array(analyser.frequencyBinCount);
+  const orbDataArray = new Uint8Array(analyser.frequencyBinCount);
 
   function update() {
     analyser.getByteFrequencyData(dataArray);
@@ -266,6 +286,22 @@ function startVisualizer() {
       const height = Math.max(4, avg * 24);
       bar.style.height = `${height}px`;
     });
+
+    // Drive the orb with overall audio level
+    analyser.getByteFrequencyData(orbDataArray);
+    let total = 0;
+    for (let i = 0; i < orbDataArray.length; i++) {
+      total += orbDataArray[i];
+    }
+    const level = total / orbDataArray.length / 255;
+    const scale = 1 + level * 0.6;
+    const glowIntensity = 0.3 + level * 0.7;
+
+    if (currentSpeaker) {
+      voiceOrbCore.style.transform = `scale(${scale})`;
+      voiceOrbCore.style.filter = `brightness(${1 + level * 0.5})`;
+    }
+
     visualizerFrame = requestAnimationFrame(update);
   }
   update();
@@ -277,6 +313,58 @@ function stopVisualizer() {
     visualizerFrame = null;
   }
   analyser = null;
+  voiceOrbCore.style.transform = "";
+  voiceOrbCore.style.filter = "";
+}
+
+function setOrbSpeaker(speaker) {
+  currentSpeaker = speaker;
+  voiceOrb.classList.remove("voice-orb-idle", "voice-orb-user", "voice-orb-agent");
+  if (speaker === "user") {
+    voiceOrb.classList.add("voice-orb-user");
+    voiceOrbSpeaker.textContent = "You";
+  } else if (speaker === "agent") {
+    voiceOrb.classList.add("voice-orb-agent");
+    voiceOrbSpeaker.textContent = "FactCheck";
+  } else {
+    voiceOrb.classList.add("voice-orb-idle");
+    voiceOrbSpeaker.textContent = "";
+  }
+}
+
+function showUnderwaterText(text, speaker, { interim = false, duration = 0 } = {}) {
+  const el = document.createElement("div");
+  el.className = `underwater-text underwater-text-${speaker} underwater-enter`;
+  if (interim) {
+    el.classList.add("underwater-interim");
+  }
+  el.textContent = text;
+  underwaterContainer.append(el);
+
+  // Limit to last 3 messages
+  while (underwaterContainer.children.length > 3) {
+    underwaterContainer.firstChild.remove();
+  }
+
+  if (duration > 0) {
+    const timeoutId = setTimeout(() => {
+      el.classList.remove("underwater-enter");
+      el.classList.add("underwater-exit");
+      el.addEventListener("animationend", () => el.remove(), { once: true });
+      underwaterTimeouts.delete(el);
+    }, duration);
+    underwaterTimeouts.set(el, timeoutId);
+  }
+
+  // Scroll to bottom
+  underwaterContainer.scrollTop = underwaterContainer.scrollHeight;
+  return el;
+}
+
+function clearUnderwaterText() {
+  underwaterTimeouts.forEach((id) => clearTimeout(id));
+  underwaterTimeouts.clear();
+  underwaterContainer.replaceChildren();
 }
 
 function updateClaimCount() {
@@ -308,26 +396,54 @@ function renderMessage(message) {
   renderResultCard(message);
 }
 
+let lastTranscriptText = "";
+let transcriptInterimEl = null;
+
 function renderTranscript(text) {
   transcriptEmptyEl.hidden = true;
-  transcriptEl.hidden = false;
+  voiceOrbContainer.hidden = false;
 
-  // Split into finalized sentences and the interim (still-being-spoken) part.
-  // A sentence is finalized when it ends with sentence punctuation.
+  // Only react if there's new content
+  if (text === lastTranscriptText) return;
+
+  // Determine if user is actively speaking (new interim text appearing)
   const match = text.match(/^(.*[.!?])\s*([^.!?]*)$/s);
-  if (match) {
-    const finalized = match[1];
-    const interim = match[2];
-    finalizedLength = finalized.length;
-    transcriptEl.innerHTML =
-      `${escapeHtml(finalized)} <span class="transcript-interim">${escapeHtml(interim)}</span>`;
-  } else {
-    transcriptEl.innerHTML = `<span class="transcript-interim">${escapeHtml(text)}</span>`;
+  const interim = match ? match[2] : text;
+  const hasInterim = interim.trim().length > 0;
+
+  if (hasInterim && !currentVoice) {
+    setOrbSpeaker("user");
   }
 
-  // Auto-scroll to bottom
-  const body = transcriptEl.closest(".panel-body");
-  body.scrollTop = body.scrollHeight;
+  // Remove previous interim element
+  if (transcriptInterimEl) {
+    transcriptInterimEl.remove();
+    transcriptInterimEl = null;
+  }
+
+  // Show finalized sentences as permanent underwater text
+  if (match) {
+    const finalized = match[1].trim();
+    const prevFinalized = lastTranscriptText.match(/^(.*[.!?])\s*([^.!?]*)$/s);
+    const prevFinalizedText = prevFinalized ? prevFinalized[1].trim() : "";
+
+    if (finalized && finalized !== prevFinalizedText) {
+      // New finalized content — show the latest sentence
+      const sentences = finalized.split(/(?<=[.!?])\s+/);
+      const latestSentence = sentences[sentences.length - 1];
+      if (latestSentence && !underwaterContainer.textContent.includes(latestSentence)) {
+        showUnderwaterText(latestSentence, "user", { duration: 8000 });
+      }
+    }
+  }
+
+  // Show interim text as a transient element
+  if (hasInterim) {
+    transcriptInterimEl = showUnderwaterText(interim, "user", { interim: true });
+  }
+
+  lastTranscriptText = text;
+  underwaterContainer.scrollTop = underwaterContainer.scrollHeight;
 }
 
 function renderResultCard(message) {
@@ -384,11 +500,25 @@ function playNextVoice() {
   let fallbackStarted = false;
   currentVoice = item;
 
+  // Agent is speaking — switch orb to red and show underwater text
+  setOrbSpeaker("agent");
+  const textEl = showUnderwaterText(item.text, "agent");
+
   const finish = () => {
     if (finished) return;
     finished = true;
     if (generation !== voiceGeneration || currentVoice !== item) return;
     currentVoice = null;
+    // Fade out the agent text
+    if (textEl && textEl.parentNode) {
+      textEl.classList.remove("underwater-enter");
+      textEl.classList.add("underwater-exit");
+      textEl.addEventListener("animationend", () => textEl.remove(), { once: true });
+    }
+    // Revert orb to user/idle if user is still speaking, else idle
+    if (!currentVoice) {
+      setOrbSpeaker(null);
+    }
     playNextVoice();
   };
 
@@ -428,6 +558,7 @@ function clearVoicePlayback() {
   currentVoice = null;
   if (window.speechSynthesis) window.speechSynthesis.cancel();
   voiceStatusEl.textContent = "";
+  setOrbSpeaker(null);
 }
 
 async function openSettings() {
