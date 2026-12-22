@@ -37,14 +37,14 @@ when your browser asks.
 
 ## How it works
 
-1. **Embed the source of truth.** On startup, the server generates an embedding for every entry in `FACTS` and stores the resulting vectors.
+1. **Embed the source of truth.** On startup, the server loads `facts.json`, generates an embedding for every entry, and stores the resulting vectors.
 2. **Capture and stream audio.** The web app uses an `AudioWorklet` to read microphone audio, converts it to 16-bit PCM, and streams it to the server in 200ms chunks over a WebSocket.
 3. **Transcribe in real time.** The server forwards the audio to Mistral's real-time transcription model and watches the growing transcript for complete sentences.
 4. **Detect and match claims.** Each complete sentence is checked for a factual assertion. If one is found, the claim is embedded and compared with the fact embeddings using cosine similarity.
 5. **Judge and render the verdict.** If the closest fact exceeds `MATCH_THRESHOLD`, an LLM judges the assertion against that fact. The server sends the verdict and reasoning to the browser, which renders them as a result card. Claims without a close-enough match are labeled "No data."
 6. **Speak the response when enabled.** With **Voice responses** selected, the server writes a short response in the claim's language, including the claim, verdict, and whether the database contains relevant data. Mistral TTS returns an MP3 that the browser plays in order; browser speech synthesis is a fallback if audio generation or playback is unavailable. Microphone chunks are suppressed during playback so the agent does not fact-check its own voice. Claims without a match, and claims judged `unknown`, are explicitly described as impossible to confirm because the database has no relevant data.
 
-This demo uses a minimalist RAG process to keep the focus on the audio techniques. `FACTS` is a small, predefined source of truth; larger document collections would also need ingestion, chunking, and retrieval. Chat-based assertion detection, judging, and voice wording use `mistral-5-0-nano`. Voice responses use the `voxtral-mini-tts-3-0` model with a preset voice matching the response language when one is available; other languages use the browser fallback.
+This demo uses a minimalist RAG process to keep the focus on the audio techniques. `facts.json` is a small, predefined source of truth; larger document collections would also need ingestion, chunking, and retrieval. Edit this file to change the facts, then restart the server to reload them. Chat-based assertion detection, judging, and voice wording use `mistral-5-0-nano`. Voice responses use the `voxtral-mini-tts-3-0` model with a preset voice matching the response language when one is available; other languages use the browser fallback.
 
 ### Project structure
 
@@ -55,7 +55,7 @@ This demo uses a minimalist RAG process to keep the focus on the audio technique
   voice responses in order.
 - `server.py` forwards the audio to Mistral's real-time transcription API,
   splits the growing transcript into sentences, and checks each one that
-  looks like a factual claim against `FACTS` - pushing the live transcript,
-  each verdict, and optional generated speech back to the browser as JSON as
-  soon as it's ready.
-- The `FACTS` list at the top of `server.py` is our source of truth.
+  looks like a factual claim against the loaded facts - pushing the live
+  transcript, each verdict, and optional generated speech back to the browser
+  as JSON as soon as it's ready.
+- `facts.json` is our source of truth and is loaded once when the server starts.
