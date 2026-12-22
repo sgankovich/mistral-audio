@@ -22,6 +22,16 @@ const statusTime = document.getElementById("status-time");
 const statusClaims = document.getElementById("status-claims");
 const audioBars = document.getElementById("audio-bars");
 const mobileTabs = document.querySelectorAll(".mobile-tab");
+const settingsButton = document.getElementById("settings-button");
+const settingsModal = document.getElementById("settings-modal");
+const settingsCloseButton = document.getElementById("settings-close");
+const settingsCancelButton = document.getElementById("settings-cancel");
+const factsForm = document.getElementById("facts-form");
+const factsEditor = document.getElementById("facts-editor");
+const factsCount = document.getElementById("facts-count");
+const addFactButton = document.getElementById("add-fact");
+const saveFactsButton = document.getElementById("save-facts");
+const settingsStatus = document.getElementById("settings-status");
 
 let audioContext = null;
 let analyser = null;
@@ -34,6 +44,10 @@ let recordingStartTime = null;
 let timerInterval = null;
 let visualizerFrame = null;
 let finalizedLength = 0; // how much of the transcript is finalized text
+let factsLoaded = false;
+let factsSaving = false;
+let settingsGeneration = 0;
+let settingsReturnFocus = null;
 
 const VERDICT_ICONS = {
   true: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -57,6 +71,18 @@ const SOURCE_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"
 const NO_MATCH_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/></svg>';
 
 startButton.addEventListener("click", toggleRecording);
+settingsButton.addEventListener("click", openSettings);
+settingsCloseButton.addEventListener("click", closeSettings);
+settingsCancelButton.addEventListener("click", closeSettings);
+addFactButton.addEventListener("click", () => {
+  const textarea = addFactRow();
+  textarea.focus();
+});
+factsForm.addEventListener("submit", saveFacts);
+settingsModal.addEventListener("click", (event) => {
+  if (event.target === settingsModal) closeSettings();
+});
+document.addEventListener("keydown", handleSettingsKeydown);
 
 // Mobile tab switching
 mobileTabs.forEach((tab) => {
@@ -402,6 +428,188 @@ function clearVoicePlayback() {
   currentVoice = null;
   if (window.speechSynthesis) window.speechSynthesis.cancel();
   voiceStatusEl.textContent = "";
+}
+
+async function openSettings() {
+  settingsReturnFocus = document.activeElement;
+  const generation = ++settingsGeneration;
+  factsLoaded = false;
+  factsSaving = false;
+  settingsModal.hidden = false;
+  document.body.classList.add("modal-open");
+  factsEditor.replaceChildren();
+  factsCount.textContent = "Loading…";
+  addFactButton.disabled = true;
+  saveFactsButton.disabled = true;
+  saveFactsButton.textContent = "Save & update embeddings";
+  settingsCloseButton.disabled = false;
+  settingsCancelButton.disabled = false;
+  setSettingsStatus("Loading facts…");
+  settingsCloseButton.focus();
+
+  try {
+    const response = await fetch("/api/facts");
+    const payload = await parseApiResponse(response);
+    if (generation !== settingsGeneration) return;
+    if (!Array.isArray(payload.facts)) throw new Error("Invalid server response");
+    factsLoaded = true;
+    renderFactInputs(payload.facts);
+    addFactButton.disabled = false;
+    setSettingsStatus("");
+  } catch (error) {
+    if (generation !== settingsGeneration) return;
+    factsLoaded = false;
+    factsCount.textContent = "0 facts";
+    setSettingsStatus(`Could not load facts: ${error.message}`, "error");
+  }
+}
+
+function closeSettings() {
+  if (factsSaving || settingsModal.hidden) return;
+  settingsGeneration += 1;
+  factsLoaded = false;
+  settingsModal.hidden = true;
+  document.body.classList.remove("modal-open");
+  factsEditor.replaceChildren();
+  setSettingsStatus("");
+  if (settingsReturnFocus) settingsReturnFocus.focus();
+}
+
+function handleSettingsKeydown(event) {
+  if (settingsModal.hidden) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeSettings();
+    return;
+  }
+  if (event.key !== "Tab") return;
+
+  const focusable = [...settingsModal.querySelectorAll("button:not(:disabled), textarea:not(:disabled)")]
+    .filter((element) => element.offsetParent !== null);
+  if (focusable.length === 0) {
+    event.preventDefault();
+    return;
+  }
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (!settingsModal.contains(document.activeElement)) {
+    event.preventDefault();
+    first.focus();
+  } else if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+async function parseApiResponse(response) {
+  const payload = await response.json().catch(() => ({}));
+  if (response.ok) return payload;
+  const detail = Array.isArray(payload.detail)
+    ? payload.detail.map((item) => item.msg || "Invalid value").join("; ")
+    : payload.detail;
+  throw new Error(typeof detail === "string" ? detail : `Request failed (${response.status})`);
+}
+
+function setSettingsStatus(message, type = "") {
+  settingsStatus.textContent = message;
+  settingsStatus.className = "settings-status";
+  if (type) settingsStatus.classList.add(`settings-status-${type}`);
+}
+
+function renderFactInputs(facts) {
+  factsEditor.replaceChildren();
+  facts.forEach((fact) => addFactRow(fact, false));
+  renumberFactRows();
+}
+
+function addFactRow(value = "", renumber = true) {
+  const row = document.createElement("div");
+  row.className = "fact-row";
+
+  const label = document.createElement("label");
+  label.className = "fact-field";
+  const labelText = document.createElement("span");
+  labelText.className = "fact-label";
+  const textarea = document.createElement("textarea");
+  textarea.className = "fact-input";
+  textarea.rows = 2;
+  textarea.value = value;
+  label.append(labelText, textarea);
+
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.className = "icon-button remove-fact";
+  removeButton.innerHTML = '<svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10M8 8v4M10 8v4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  removeButton.addEventListener("click", () => {
+    row.remove();
+    renumberFactRows();
+  });
+
+  row.append(label, removeButton);
+  factsEditor.append(row);
+  if (renumber) renumberFactRows();
+  return textarea;
+}
+
+function renumberFactRows() {
+  const rows = [...factsEditor.querySelectorAll(".fact-row")];
+  rows.forEach((row, index) => {
+    row.querySelector(".fact-label").textContent = `Fact ${index + 1}`;
+    row.querySelector(".remove-fact").setAttribute("aria-label", `Remove fact ${index + 1}`);
+  });
+  factsCount.textContent = `${rows.length} fact${rows.length === 1 ? "" : "s"}`;
+  saveFactsButton.disabled = factsSaving || !factsLoaded || rows.length === 0;
+}
+
+function setFactsSaving(saving) {
+  factsSaving = saving;
+  settingsCloseButton.disabled = saving;
+  settingsCancelButton.disabled = saving;
+  addFactButton.disabled = saving || !factsLoaded;
+  factsEditor.querySelectorAll("textarea, button").forEach((field) => {
+    field.disabled = saving;
+  });
+  saveFactsButton.textContent = saving ? "Updating embeddings…" : "Save & update embeddings";
+  renumberFactRows();
+}
+
+async function saveFacts(event) {
+  event.preventDefault();
+  if (factsSaving || !factsLoaded) return;
+
+  const inputs = [...factsEditor.querySelectorAll(".fact-input")];
+  const facts = inputs.map((input) => input.value.trim());
+  if (facts.length === 0) {
+    setSettingsStatus("Add at least one fact before saving.", "error");
+    return;
+  }
+  const emptyIndex = facts.findIndex((fact) => !fact);
+  if (emptyIndex !== -1) {
+    setSettingsStatus("Fill in or remove empty facts before saving.", "error");
+    inputs[emptyIndex].focus();
+    return;
+  }
+
+  setFactsSaving(true);
+  setSettingsStatus("Saving facts and regenerating embeddings…");
+  try {
+    const response = await fetch("/api/facts", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ facts }),
+    });
+    const payload = await parseApiResponse(response);
+    if (!Array.isArray(payload.facts)) throw new Error("Invalid server response");
+    renderFactInputs(payload.facts);
+    setSettingsStatus(`Saved ${payload.facts.length} facts and updated embeddings.`, "success");
+  } catch (error) {
+    setSettingsStatus(`Could not update facts: ${error.message}`, "error");
+  } finally {
+    setFactsSaving(false);
+  }
 }
 
 // Web Audio delivers audio in small fixed-size pieces as the microphone

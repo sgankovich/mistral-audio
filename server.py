@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import uvicorn
 from dotenv import load_dotenv
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from mistralai.client import Mistral
 from mistralai.client.models import (
@@ -30,6 +30,7 @@ from mistralai.client.models import (
     TranscriptionStreamDone,
     TranscriptionStreamTextDelta,
 )
+from pydantic import BaseModel, field_validator
 
 load_dotenv()
 
@@ -66,6 +67,28 @@ MATCH_THRESHOLD = 0.5
 
 FACTS_PATH = Path(__file__).with_name("facts.json")
 FACTS = json.loads(FACTS_PATH.read_text(encoding="utf-8"))
+
+
+class FactsUpdate(BaseModel):
+    facts: list[str]
+
+    @field_validator("facts")
+    @classmethod
+    def validate_facts(cls, facts: list[str]) -> list[str]:
+        cleaned = [fact.strip() for fact in facts]
+        if not cleaned or any(not fact for fact in cleaned):
+            raise ValueError("Facts must be a non-empty list of non-blank strings")
+        return cleaned
+
+
+def write_facts(facts: list[str]) -> None:
+    temporary_path = FACTS_PATH.with_name(f"{FACTS_PATH.name}.tmp")
+    temporary_path.write_text(
+        json.dumps(facts, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    temporary_path.replace(FACTS_PATH)
+
 
 SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+")
 
@@ -104,6 +127,7 @@ client = Mistral(api_key=os.environ["MISTRAL_API_KEY"])
 # Embedded once at startup - just a handful of facts, no need to cache this to disk.
 _response = client.embeddings.create(model=EMBEDDING_MODEL, inputs=FACTS)
 FACT_EMBEDDINGS = np.array([row.embedding for row in _response.data])
+FACTS_UPDATE_LOCK = asyncio.Lock()
 
 
 async def detect_assertion(sentence: str) -> str | None:
@@ -127,10 +151,14 @@ async def detect_assertion(sentence: str) -> str | None:
     return result["assertion_text"] if result["contains_assertion"] else None
 
 
-def most_similar_fact(claim_embedding: np.ndarray) -> tuple[int, float]:
+def most_similar_fact(
+    claim_embedding: np.ndarray,
+    fact_embeddings: np.ndarray | None = None,
+) -> tuple[int, float]:
     """Return the index and similarity score of the known fact closest to claim_embedding."""
+    embeddings = FACT_EMBEDDINGS if fact_embeddings is None else fact_embeddings
     a = claim_embedding / np.linalg.norm(claim_embedding)
-    f = FACT_EMBEDDINGS / np.linalg.norm(FACT_EMBEDDINGS, axis=1, keepdims=True)
+    f = embeddings / np.linalg.norm(embeddings, axis=1, keepdims=True)
     similarities = f @ a
     best_index = int(np.argmax(similarities))
     return best_index, float(similarities[best_index])
@@ -167,10 +195,12 @@ async def check_claim(assertion: str) -> dict | None:
     """Embed a claim, find the closest known fact, and judge the claim against it."""
     response = await client.embeddings.create_async(model=EMBEDDING_MODEL, inputs=[assertion])
     claim_embedding = np.array(response.data[0].embedding)
-    index, similarity = most_similar_fact(claim_embedding)
+    facts = FACTS
+    fact_embeddings = FACT_EMBEDDINGS
+    index, similarity = most_similar_fact(claim_embedding, fact_embeddings)
     if similarity < MATCH_THRESHOLD:
         return None
-    return await judge_assertion(assertion, FACTS[index])
+    return await judge_assertion(assertion, facts[index])
 
 
 def get_database_status(result: dict | None) -> str:
@@ -265,6 +295,45 @@ async def generate_voice_response(assertion: str, result: dict | None) -> dict:
 
 
 app = FastAPI()
+
+
+@app.get("/api/facts")
+async def get_facts() -> dict:
+    return {"facts": FACTS}
+
+
+@app.put("/api/facts")
+async def update_facts(payload: FactsUpdate) -> dict:
+    global FACTS, FACT_EMBEDDINGS
+
+    async with FACTS_UPDATE_LOCK:
+        try:
+            response = await client.embeddings.create_async(
+                model=EMBEDDING_MODEL,
+                inputs=payload.facts,
+            )
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502,
+                detail="Could not regenerate embeddings; facts were not changed",
+            ) from exc
+        if len(response.data) != len(payload.facts):
+            raise HTTPException(
+                status_code=502,
+                detail="Embedding response did not match the facts; facts were not changed",
+            )
+        embeddings = np.array([row.embedding for row in response.data])
+        try:
+            write_facts(payload.facts)
+        except OSError as exc:
+            raise HTTPException(
+                status_code=500,
+                detail="Could not save facts; changes were not applied",
+            ) from exc
+        FACTS = payload.facts
+        FACT_EMBEDDINGS = embeddings
+
+    return {"facts": payload.facts}
 
 
 @app.websocket("/ws")

@@ -35,6 +35,10 @@ uv run server.py
 Then open http://127.0.0.1:8000, click Start, and allow microphone access
 when your browser asks.
 
+### Edit facts
+
+Open **Settings** in the header to add, edit, or remove facts. Choose **Save & update embeddings** to validate and save `facts.json`, regenerate all fact embeddings, and apply them without restarting the server. If embedding generation or saving fails, the previous facts and vectors remain active.
+
 ## How it works
 
 1. **Embed the source of truth.** On startup, the server loads `facts.json`, generates an embedding for every entry, and stores the resulting vectors.
@@ -44,7 +48,7 @@ when your browser asks.
 5. **Judge and render the verdict.** If the closest fact exceeds `MATCH_THRESHOLD`, an LLM judges the assertion against that fact. The server sends the verdict and reasoning to the browser, which renders them as a result card. Claims without a close-enough match are labeled "No data."
 6. **Speak the response when enabled.** With **Voice responses** selected, the server writes a short response in the claim's language, including the claim, verdict, and whether the database contains relevant data. Mistral TTS returns an MP3 that the browser plays in order; browser speech synthesis is a fallback if audio generation or playback is unavailable. Microphone chunks are suppressed during playback so the agent does not fact-check its own voice. Claims without a match, and claims judged `unknown`, are explicitly described as impossible to confirm because the database has no relevant data.
 
-This demo uses a minimalist RAG process to keep the focus on the audio techniques. `facts.json` is a small, predefined source of truth; larger document collections would also need ingestion, chunking, and retrieval. Edit this file to change the facts, then restart the server to reload them. Chat-based assertion detection, judging, and voice wording use `mistral-5-0-nano`. Voice responses use the `voxtral-mini-tts-3-0` model with a preset voice matching the response language when one is available; other languages use the browser fallback.
+This demo uses a minimalist RAG process to keep the focus on the audio techniques. `facts.json` is a small, predefined source of truth; larger document collections would also need ingestion, chunking, and retrieval. Use **Settings** to update facts and embeddings without a restart, or edit this file directly and restart the server to reload it. Chat-based assertion detection, judging, and voice wording use `mistral-5-0-nano`. Voice responses use the `voxtral-mini-tts-3-0` model with a preset voice matching the response language when one is available; other languages use the browser fallback.
 
 ### Project structure
 
@@ -58,4 +62,4 @@ This demo uses a minimalist RAG process to keep the focus on the audio technique
   looks like a factual claim against the loaded facts - pushing the live
   transcript, each verdict, and optional generated speech back to the browser
   as JSON as soon as it's ready.
-- `facts.json` is our source of truth and is loaded once when the server starts.
+- `facts.json` is our source of truth, loaded when the server starts and updated through **Settings**.
