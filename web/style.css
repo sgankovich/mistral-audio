@@ -371,18 +371,226 @@ body {
   color: var(--text-secondary);
 }
 
-/* ═══════════ Transcript ═══════════ */
+/* ═══════════ Voice Orb Visualizer ═══════════ */
 
-.transcript-body {
+.voice-visualizer-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 24px;
+  padding-top: 40px;
+  overflow: hidden;
+}
+
+.voice-orb-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.voice-orb {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.voice-orb-core {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  transition: background 0.3s ease, transform 0.08s ease-out, box-shadow 0.3s ease;
+  position: relative;
+  z-index: 2;
+}
+
+.voice-orb-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid var(--text-tertiary);
+  opacity: 0;
+  transition: border-color 0.3s ease;
+  pointer-events: none;
+}
+
+.voice-orb-ring-1 {
+  width: 80px;
+  height: 80px;
+}
+
+.voice-orb-ring-2 {
+  width: 100px;
+  height: 100px;
+}
+
+.voice-orb-ring-3 {
+  width: 120px;
+  height: 120px;
+}
+
+/* User speaking — blue */
+.voice-orb-user .voice-orb-core {
+  background: var(--info);
+  box-shadow: 0 0 30px rgba(91, 141, 239, 0.5), 0 0 60px rgba(91, 141, 239, 0.3);
+}
+
+.voice-orb-user .voice-orb-ring {
+  border-color: var(--info);
+  animation: orb-ring-pulse 1.2s ease-out infinite;
+}
+
+.voice-orb-user .voice-orb-ring-2 {
+  animation-delay: 0.2s;
+}
+
+.voice-orb-user .voice-orb-ring-3 {
+  animation-delay: 0.4s;
+}
+
+/* Agent speaking — red */
+.voice-orb-agent .voice-orb-core {
+  background: var(--danger);
+  box-shadow: 0 0 30px rgba(255, 77, 77, 0.5), 0 0 60px rgba(255, 77, 77, 0.3);
+}
+
+.voice-orb-agent .voice-orb-ring {
+  border-color: var(--danger);
+  animation: orb-ring-pulse 1.2s ease-out infinite;
+}
+
+.voice-orb-agent .voice-orb-ring-2 {
+  animation-delay: 0.2s;
+}
+
+.voice-orb-agent .voice-orb-ring-3 {
+  animation-delay: 0.4s;
+}
+
+/* Idle — subtle breathing */
+.voice-orb-idle .voice-orb-core {
+  animation: orb-breathe 3s ease-in-out infinite;
+}
+
+@keyframes orb-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.08); opacity: 0.8; }
+}
+
+@keyframes orb-ring-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+.voice-orb-label {
+  min-height: 20px;
+}
+
+.voice-orb-speaker {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  transition: color 0.3s ease;
+}
+
+.voice-orb-user + .voice-orb-label .voice-orb-speaker,
+.voice-orb-container:has(.voice-orb-user) .voice-orb-speaker {
+  color: var(--info);
+}
+
+.voice-orb-container:has(.voice-orb-agent) .voice-orb-speaker {
+  color: var(--danger);
+}
+
+/* ═══════════ Underwater Text ═══════════ */
+
+.underwater-text-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  min-height: 120px;
+  padding: 0 16px;
+  overflow-y: auto;
+}
+
+.underwater-text {
   font-size: 16px;
-  line-height: 1.8;
-}
-
-.transcript-text {
+  line-height: 1.7;
+  text-align: center;
   color: var(--text-primary);
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  max-width: 100%;
+  word-break: break-word;
 }
 
-.transcript-interim {
+.underwater-text-user {
+  border-color: rgba(91, 141, 239, 0.3);
+  background: rgba(91, 141, 239, 0.06);
+}
+
+.underwater-text-agent {
+  border-color: rgba(255, 77, 77, 0.3);
+  background: rgba(255, 77, 77, 0.06);
+}
+
+.underwater-enter {
+  animation: underwater-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.underwater-exit {
+  animation: underwater-sink 0.5s cubic-bezier(0.64, 0, 0.78, 0) forwards;
+}
+
+@keyframes underwater-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.92);
+    filter: blur(8px);
+  }
+  60% {
+    opacity: 0.8;
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes underwater-sink {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+    filter: blur(6px);
+  }
+}
+
+.underwater-interim {
   color: var(--text-tertiary);
   font-style: italic;
 }
