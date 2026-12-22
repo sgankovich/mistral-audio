@@ -14,6 +14,7 @@ import asyncio
 import json
 import os
 import re
+from pathlib import Path
 
 import numpy as np
 import uvicorn
@@ -63,19 +64,8 @@ VOICE_IDS = {
 # Below this cosine similarity, a claim is treated as unrelated to anything we know.
 MATCH_THRESHOLD = 0.5
 
-# The source of truth. In a real-world scenario, you'd probably want to source facts in advance anyway.
-FACTS = [
-    "From 720 BC to AD 2015, Earth's mean solar day lengthened by an average of 1.8 milliseconds per century "
-    "(Stephenson et al., https://doi.org/10.1098/rspa.2016.0404).",
-    "Newborn babies can see some intense colors, especially red",
-    "France is slightly larger than Spain in total area - about 551,500 km², compared to 505,400 km² for Spain",
-    "The Great Wall of China is not visible to the naked eye from the Moon",
-    "An octopus has three hearts: two pump blood through the gills, and one pumps it through the rest of the body",
-    "The capital of New York State is Albany",
-    "Noodles originated in China",
-    "La tour Eiffel a été construite pour l'Exposition universelle de 1889, à Paris",
-    "Botanisch gesehen ist die Banane eine Beere"
-]
+FACTS_PATH = Path(__file__).with_name("facts.json")
+FACTS = json.loads(FACTS_PATH.read_text(encoding="utf-8"))
 
 SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+")
 
